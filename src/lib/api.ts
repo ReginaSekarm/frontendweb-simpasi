@@ -1,4 +1,4 @@
-import { getToken, clearToken } from './auth';
+import { getToken, clearToken } from '@/lib/auth';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -16,7 +16,7 @@ type QueryValue = string | number | boolean | null | undefined;
 type ApiOptions = Omit<RequestInit, 'body'> & {
   body?: Body | FormData | string | null;
   query?: Record<string, QueryValue>;
-  auth?: boolean; // false = jangan kirim token (login, lupa password)
+  auth?: boolean;
 };
 
 export class ApiError extends Error {
@@ -28,14 +28,17 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = any>(
+export async function api<T = unknown>(
   path: string,
   options: ApiOptions = {}
 ): Promise<T> {
   const { body, query, headers, auth = true, ...rest } = options;
 
-  // Susun query string, abaikan nilai kosong
-  let url = `${API_URL}${path.startsWith('/') ? path : `/${path}`}`;
+  const baseUrl = /^https?:\/\//i.test(path)
+    ? path
+    : `${API_URL}${path.startsWith('/') ? path : `/${path}`}`;
+
+  let url = baseUrl;
   if (query) {
     const params = new URLSearchParams();
     Object.entries(query).forEach(([k, v]) => {
@@ -51,7 +54,6 @@ export async function api<T = any>(
   const res = await fetch(url, {
     ...rest,
     headers: {
-      // FormData: biarkan browser mengatur Content-Type (multipart boundary)
       ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(headers as Record<string, string>),
@@ -67,16 +69,14 @@ export async function api<T = any>(
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    // Token habis/tidak valid -> kembali ke login (hanya untuk request yang memakai token)
     if (auth && (res.status === 401 || res.status === 403)) {
       clearToken();
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
     }
-    throw new ApiError(res.status, data.message || 'Terjadi kesalahan');
+    throw new ApiError(res.status, data?.message || 'Terjadi kesalahan');
   }
 
-  // Mengembalikan seluruh objek respons agar kompatibel dengan pemanggilan `.data` maupun langsung
   return data as T;
 }

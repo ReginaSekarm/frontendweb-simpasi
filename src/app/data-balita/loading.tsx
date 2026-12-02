@@ -1,8 +1,8 @@
-import SkeletonCard from '../../components/SkeletonCard';
+import SkeletonCard from '@/components/ui/SkeletonCard';
 
 export default function Loading() {
   return (
-    <div className="p-6 space-y-4 bg-[#B3EAE8] min-h-screen">
+    <div className="flex-1 overflow-y-auto p-6 space-y-4">
       <SkeletonCard />
       <SkeletonCard />
     </div>

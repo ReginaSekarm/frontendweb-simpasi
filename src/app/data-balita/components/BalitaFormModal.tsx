@@ -2,7 +2,8 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { Trash2, Calendar } from 'lucide-react';
-import type { BalitaForm } from '../types';
+import type { BalitaForm } from '@/types/balita';
+import { parseTanggal, formatTanggal, hitungUsiaOtomatis } from '@/lib/dateBalita';
 
 type Props = {
   mode: 'add' | 'edit';
@@ -14,52 +15,6 @@ type Props = {
   onDelete: () => void;
 };
 
-// ================= DATE HELPERS =================
-function parseTanggal(str: string): string {
-  if (!str) return '';
-  if (str.includes('/')) {
-    const parts = str.trim().split('/');
-    if (parts.length === 3) {
-      const [d, m, y] = parts;
-      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-  }
-  return str;
-}
-
-function formatTanggal(isoDate: string): string {
-  if (!isoDate) return '';
-  const [year, month, day] = isoDate.split('-');
-  if (!year || !month || !day) return isoDate;
-  return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
-}
-
-// ================= HITUNG USIA OTOMATIS =================
-function hitungUsiaOtomatis(tanggalLahirStr: string): string {
-  if (!tanggalLahirStr) return '';
-  
-  let birthDate: Date;
-  if (tanggalLahirStr.includes('/')) {
-    const [d, m, y] = tanggalLahirStr.split('/');
-    birthDate = new Date(`${y}-${m}-${d}`);
-  } else {
-    birthDate = new Date(tanggalLahirStr);
-  }
-
-  if (isNaN(birthDate.getTime())) return '';
-
-  const today = new Date();
-  let months = (today.getFullYear() - birthDate.getFullYear()) * 12 + (today.getMonth() - birthDate.getMonth());
-  
-  if (today.getDate() < birthDate.getDate()) {
-    months--;
-  }
-  
-  const hasilBulan = Math.max(0, months);
-  return `${hasilBulan} Bulan`;
-}
-
-// ================= KONFIRMASI BATAL =================
 function KonfirmasiBatalModal({
   onTetap,
   onBatalkan,
@@ -148,12 +103,18 @@ function KonfirmasiBatalModal({
   );
 }
 
-// ================= MODAL TAMBAH/EDIT =================
-export default function BalitaFormModal({ mode, data, errors, onChange, onClose, onSave, onDelete }: Props) {
+export default function BalitaFormModal({
+  mode,
+  data,
+  errors,
+  onChange,
+  onClose,
+  onSave,
+  onDelete,
+}: Props) {
   const [showBatalConfirm, setShowBatalConfirm] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-hitung usia ketika tanggal lahir berubah
   useEffect(() => {
     if (data.tanggalLahir) {
       const usiaOtomatis = hitungUsiaOtomatis(data.tanggalLahir);
@@ -161,7 +122,7 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
         onChange('usia', usiaOtomatis);
       }
     }
-  }, [data.tanggalLahir]);
+  }, [data.tanggalLahir, data.usia, onChange]);
 
   const inputIdentitas =
     'w-full h-[40px] px-3 rounded-[8px] bg-[#D9D9D9]/45 text-[#1a1a1a] placeholder-[#8F8F8F] text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-[#D45060]/40 transition';
@@ -186,8 +147,14 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
 
   return (
     <>
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4" onClick={handleBatalClick}>
-        <div className="relative w-full max-w-[850px] max-h-[92vh] flex flex-col bg-white rounded-[16px] overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+        onClick={handleBatalClick}
+      >
+        <div
+          className="relative w-full max-w-[850px] max-h-[92vh] flex flex-col bg-white rounded-[16px] overflow-hidden shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="flex-1 overflow-y-auto px-7 pt-6 pb-5">
             <div className="mb-5">
               <h1 className="text-[20px] font-bold text-black leading-tight">
@@ -201,21 +168,24 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
             {/* SECTION 1: IDENTITAS */}
             <div className="mb-5">
               <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">
-                Identitas Balita & Orang Tua
+                Identitas Balita &amp; Orang Tua
               </h2>
               <div className="mb-3">
                 <label className={labelStyle}>Nama Lengkap</label>
-                <input type="text" value={data.nama} onChange={(e) => onChange('nama', e.target.value)} placeholder="Masukkan nama lengkap balita" className={`${inputIdentitas} ${inputErr('nama')}`} />
+                <input
+                  type="text"
+                  value={data.nama}
+                  onChange={(e) => onChange('nama', e.target.value)}
+                  placeholder="Masukkan nama lengkap balita"
+                  className={`${inputIdentitas} ${inputErr('nama')}`}
+                />
                 {errText('nama')}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 mb-3">
-                
-                {/* BAGIAN JENIS KELAMIN SESUAI FIGMA (OUTLINE & BORDER) */}
                 <div>
                   <label className={labelStyle}>Jenis Kelamin</label>
                   <div className="flex w-full h-[40px] rounded-[12px]">
-                    {/* Laki-laki */}
                     <button
                       type="button"
                       onClick={() => onChange('jenisKelamin', 'Laki - laki')}
@@ -228,8 +198,7 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
                       <span className="text-[16px] leading-none">♂</span>
                       <span>Laki-laki</span>
                     </button>
-                    
-                    {/* Perempuan */}
+
                     <button
                       type="button"
                       onClick={() => onChange('jenisKelamin', 'Perempuan')}
@@ -244,16 +213,15 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
                     </button>
                   </div>
                 </div>
-                {/* 👆 BATAS PERUBAHAN 👆 */}
 
                 <div>
                   <label className={labelStyle}>Usia</label>
-                  <input 
-                    type="text" 
-                    value={data.usia} 
-                    readOnly 
-                    placeholder="Otomatis terhitung dari tanggal lahir" 
-                    className={`${inputIdentitas} ${inputErr('usia')} bg-[#EFEFEF] cursor-not-allowed`} 
+                  <input
+                    type="text"
+                    value={data.usia}
+                    readOnly
+                    placeholder="Otomatis terhitung dari tanggal lahir"
+                    className={`${inputIdentitas} ${inputErr('usia')} bg-[#EFEFEF] cursor-not-allowed`}
                   />
                   {errText('usia')}
                 </div>
@@ -261,9 +229,15 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 mb-3">
                 <div>
-                  <label className={labelStyle}>Tempat & Tanggal lahir</label>
+                  <label className={labelStyle}>Tempat &amp; Tanggal lahir</label>
                   <div className="flex gap-2">
-                    <input type="text" value={data.tempatLahir} onChange={(e) => onChange('tempatLahir', e.target.value)} placeholder="Tempat" className={`${inputIdentitas} flex-[1] ${inputErr('tempatLahir')}`} />
+                    <input
+                      type="text"
+                      value={data.tempatLahir}
+                      onChange={(e) => onChange('tempatLahir', e.target.value)}
+                      placeholder="Tempat"
+                      className={`${inputIdentitas} flex-[1] ${inputErr('tempatLahir')}`}
+                    />
                     <div className="relative flex-[1.4]">
                       <input
                         type="text"
@@ -293,14 +267,26 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
                 </div>
                 <div>
                   <label className={labelStyle}>Nama Orang Tua</label>
-                  <input type="text" value={data.namaOrtu} onChange={(e) => onChange('namaOrtu', e.target.value)} placeholder="Masukkan nama orang tua" className={`${inputIdentitas} ${inputErr('namaOrtu')}`} />
+                  <input
+                    type="text"
+                    value={data.namaOrtu}
+                    onChange={(e) => onChange('namaOrtu', e.target.value)}
+                    placeholder="Masukkan nama orang tua"
+                    className={`${inputIdentitas} ${inputErr('namaOrtu')}`}
+                  />
                   {errText('namaOrtu')}
                 </div>
               </div>
 
               <div>
                 <label className={labelStyle}>Email</label>
-                <input type="email" value={data.email} onChange={(e) => onChange('email', e.target.value)} placeholder="nama@gmail.com" className={`${inputIdentitas} ${inputErr('email')}`} />
+                <input
+                  type="email"
+                  value={data.email}
+                  onChange={(e) => onChange('email', e.target.value)}
+                  placeholder="nama@gmail.com"
+                  className={`${inputIdentitas} ${inputErr('email')}`}
+                />
                 {errText('email')}
               </div>
             </div>
@@ -313,22 +299,46 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
               <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3">
                 <div>
                   <label className={labelStyle}>BB (kg)</label>
-                  <input type="text" value={data.bb} onChange={(e) => onChange('bb', e.target.value)} placeholder="0" className={`${inputParam} ${inputErr('bb')}`} />
+                  <input
+                    type="text"
+                    value={data.bb}
+                    onChange={(e) => onChange('bb', e.target.value)}
+                    placeholder="0"
+                    className={`${inputParam} ${inputErr('bb')}`}
+                  />
                   {errText('bb')}
                 </div>
                 <div>
                   <label className={labelStyle}>TB (cm)</label>
-                  <input type="text" value={data.tb} onChange={(e) => onChange('tb', e.target.value)} placeholder="0" className={`${inputParam} ${inputErr('tb')}`} />
+                  <input
+                    type="text"
+                    value={data.tb}
+                    onChange={(e) => onChange('tb', e.target.value)}
+                    placeholder="0"
+                    className={`${inputParam} ${inputErr('tb')}`}
+                  />
                   {errText('tb')}
                 </div>
                 <div>
                   <label className={labelStyle}>LK (cm)</label>
-                  <input type="text" value={data.lk} onChange={(e) => onChange('lk', e.target.value)} placeholder="0" className={`${inputParam} ${inputErr('lk')}`} />
+                  <input
+                    type="text"
+                    value={data.lk}
+                    onChange={(e) => onChange('lk', e.target.value)}
+                    placeholder="0"
+                    className={`${inputParam} ${inputErr('lk')}`}
+                  />
                   {errText('lk')}
                 </div>
                 <div>
                   <label className={labelStyle}>LiLA (cm)</label>
-                  <input type="text" value={data.lila} onChange={(e) => onChange('lila', e.target.value)} placeholder="0" className={`${inputParam} ${inputErr('lila')}`} />
+                  <input
+                    type="text"
+                    value={data.lila}
+                    onChange={(e) => onChange('lila', e.target.value)}
+                    placeholder="0"
+                    className={`${inputParam} ${inputErr('lila')}`}
+                  />
                   {errText('lila')}
                 </div>
               </div>
@@ -336,24 +346,74 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
 
             {/* SECTION 3: KONDISI */}
             <div>
-              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">Kondisi</h2>
+              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">
+                Kondisi
+              </h2>
               <div>
                 <label className={labelStyle}>Kondisi Balita (Opsional)</label>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => onChange('kondisi', 'Normal')} className={`h-[38px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${data.kondisi === 'Normal' ? 'bg-[#A8CEE0] text-[#006199]' : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'}`}>
-                    <span className={`w-[8px] h-[8px] rounded-full ${data.kondisi === 'Normal' ? 'bg-[#006199]' : 'bg-black'}`} />
+                  <button
+                    type="button"
+                    onClick={() => onChange('kondisi', 'Normal')}
+                    className={`h-[38px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${
+                      data.kondisi === 'Normal'
+                        ? 'bg-[#A8CEE0] text-[#006199]'
+                        : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'
+                    }`}
+                  >
+                    <span
+                      className={`w-[8px] h-[8px] rounded-full ${
+                        data.kondisi === 'Normal' ? 'bg-[#006199]' : 'bg-black'
+                      }`}
+                    />
                     <span>Normal</span>
                   </button>
-                  <button type="button" onClick={() => onChange('kondisi', 'Stunting')} className={`h-[38px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${data.kondisi === 'Stunting' ? 'bg-[#FCEBD5] text-[#DD2E44]' : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'}`}>
-                    <span className={`w-[8px] h-[8px] rounded-full ${data.kondisi === 'Stunting' ? 'bg-[#DD2E44]' : 'bg-black'}`} />
+                  <button
+                    type="button"
+                    onClick={() => onChange('kondisi', 'Stunting')}
+                    className={`h-[38px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${
+                      data.kondisi === 'Stunting'
+                        ? 'bg-[#FCEBD5] text-[#DD2E44]'
+                        : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'
+                    }`}
+                  >
+                    <span
+                      className={`w-[8px] h-[8px] rounded-full ${
+                        data.kondisi === 'Stunting' ? 'bg-[#DD2E44]' : 'bg-black'
+                      }`}
+                    />
                     <span>Stunting</span>
                   </button>
-                  <button type="button" onClick={() => onChange('kondisi', 'Berisiko')} className={`h-[38px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${data.kondisi === 'Berisiko' ? 'bg-[#FFD444]/60 text-[#E38621]' : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'}`}>
-                    <span className={`w-[8px] h-[8px] rounded-full ${data.kondisi === 'Berisiko' ? 'bg-[#E38621]' : 'bg-black'}`} />
+                  <button
+                    type="button"
+                    onClick={() => onChange('kondisi', 'Berisiko')}
+                    className={`h-[38px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${
+                      data.kondisi === 'Berisiko'
+                        ? 'bg-[#FFD444]/60 text-[#E38621]'
+                        : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'
+                    }`}
+                  >
+                    <span
+                      className={`w-[8px] h-[8px] rounded-full ${
+                        data.kondisi === 'Berisiko' ? 'bg-[#E38621]' : 'bg-black'
+                      }`}
+                    />
                     <span>Berisiko</span>
                   </button>
-                  <button type="button" onClick={() => onChange('kondisi', 'Belum Diperiksa')} className={`h-[38px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${data.kondisi === 'Belum Diperiksa' ? 'bg-[#8F8F8F]/80 text-white' : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'}`}>
-                    <span className={`w-[8px] h-[8px] rounded-full ${data.kondisi === 'Belum Diperiksa' ? 'bg-white' : 'bg-black'}`} />
+                  <button
+                    type="button"
+                    onClick={() => onChange('kondisi', 'Belum Diperiksa')}
+                    className={`h-[38px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${
+                      data.kondisi === 'Belum Diperiksa'
+                        ? 'bg-[#8F8F8F]/80 text-white'
+                        : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'
+                    }`}
+                  >
+                    <span
+                      className={`w-[8px] h-[8px] rounded-full ${
+                        data.kondisi === 'Belum Diperiksa' ? 'bg-white' : 'bg-black'
+                      }`}
+                    />
                     <span>Belum Diperiksa</span>
                   </button>
                 </div>
@@ -361,22 +421,36 @@ export default function BalitaFormModal({ mode, data, errors, onChange, onClose,
             </div>
           </div>
 
-          <div className={`border-t border-[#AAA6A6]/40 bg-white px-7 py-3.5 flex items-center ${mode === 'edit' ? 'justify-between' : 'justify-end'}`}>
+          <div
+            className={`border-t border-[#AAA6A6]/40 bg-white px-7 py-3.5 flex items-center ${
+              mode === 'edit' ? 'justify-between' : 'justify-end'
+            }`}
+          >
             {mode === 'edit' && (
-              <button type="button" onClick={onDelete} className="h-[42px] px-5 flex items-center gap-2 bg-white border border-[#FF0000] rounded-[10px] text-[#FF0000] font-bold text-[14px] hover:bg-[#FF0000]/10 transition-colors cursor-pointer">
+              <button
+                type="button"
+                onClick={onDelete}
+                className="h-[42px] px-5 flex items-center gap-2 bg-white border border-[#FF0000] rounded-[10px] text-[#FF0000] font-bold text-[14px] hover:bg-[#FF0000]/10 transition-colors cursor-pointer"
+              >
                 <Trash2 className="w-[18px] h-[18px]" strokeWidth={2} />
                 <span>Hapus</span>
               </button>
             )}
             <div className="flex items-center gap-3">
-              <button 
-                type="button" 
-                onClick={handleBatalClick} 
+              <button
+                type="button"
+                onClick={handleBatalClick}
                 className="h-[42px] px-7 bg-white border border-[#AAA6A6] hover:bg-[#D9D9D9] rounded-[10px] text-[#797777] font-bold text-[15px] transition-colors cursor-pointer"
               >
                 Batal
               </button>
-              <button type="button" onClick={onSave} className="h-[42px] px-7 bg-[#D45060] hover:bg-[#c44454] rounded-[10px] text-white font-bold text-[15px] transition-colors cursor-pointer">Simpan</button>
+              <button
+                type="button"
+                onClick={onSave}
+                className="h-[42px] px-7 bg-[#D45060] hover:bg-[#c44454] rounded-[10px] text-white font-bold text-[15px] transition-colors cursor-pointer"
+              >
+                Simpan
+              </button>
             </div>
           </div>
         </div>

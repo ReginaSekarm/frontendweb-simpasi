@@ -1,4 +1,4 @@
-import SkeletonCard from '../../components/SkeletonCard';
+import SkeletonCard from '@/components/ui/SkeletonCard';
 
 export default function Loading() {
   return (

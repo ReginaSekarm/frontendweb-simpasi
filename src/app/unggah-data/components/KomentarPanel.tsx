@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Send, X, ChevronDown, ChevronUp, MoreHorizontal, User } from 'lucide-react';
-import type { Resep } from '../types';
-import { api } from '../../../lib/api';
-import { getToken, decodeToken } from '../../../lib/auth';
-import { useProfilFoto } from '../../../components/profilFoto';
+import type { Resep } from '@/types/unggahData';
+import { api } from '@/lib/api';
+import { getToken, decodeToken } from '@/lib/auth';
+import { useProfilFoto } from '@/hooks/useProfilFoto';
 
 // ================= TYPES =================
 type Reply = {

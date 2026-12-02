@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { ImagePlus } from 'lucide-react';
-import type { TambahResepForm } from '../types';
-import { USIA_RESEP_OPTIONS, USIA_RESEP_LABELS } from '../data';
+import type { TambahResepForm } from '@/types/unggahData';
+import { USIA_RESEP_OPTIONS, USIA_RESEP_LABELS } from '@/lib/constants/unggahData';
 
 type Props = {
   data: TambahResepForm;
@@ -14,7 +14,6 @@ type Props = {
   onSaveDraft: () => void;
 };
 
-// ================= KONFIRMASI BATAL =================
 function KonfirmasiBatalModal({
   onTetap,
   onBatalkan,
@@ -31,17 +30,14 @@ function KonfirmasiBatalModal({
         className="relative w-full max-w-[480px] bg-white rounded-[14px] sm:rounded-[16px] shadow-2xl px-5 sm:px-8 pt-7 sm:pt-9 pb-6 sm:pb-8 text-center"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Judul */}
         <h2 className="text-center text-black font-bold text-[18px] sm:text-[22px] leading-[1.25] sm:leading-[1.2]">
           Batalkan Resep Ini?
         </h2>
 
-        {/* Deskripsi */}
         <p className="mt-3 sm:mt-4 text-center text-black text-[13px] sm:text-[15px] leading-[1.5] font-normal max-w-[420px] mx-auto">
           Data yang sudah diisi belum tersimpan dan akan hilang. Yakin ingin membatalkan?
         </p>
 
-        {/* Tombol */}
         <div className="mt-6 sm:mt-8 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
           <button
             type="button"
@@ -63,8 +59,14 @@ function KonfirmasiBatalModal({
   );
 }
 
-// ================= MAIN MODAL =================
-export default function TambahResepModal({ data, errors, onChange, onClose, onPublish, onSaveDraft }: Props) {
+export default function TambahResepModal({
+  data,
+  errors,
+  onChange,
+  onClose,
+  onPublish,
+  onSaveDraft,
+}: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showBatalConfirm, setShowBatalConfirm] = useState(false);
 
@@ -74,7 +76,16 @@ export default function TambahResepModal({ data, errors, onChange, onClose, onPu
     'w-full px-3 py-2 rounded-[8px] bg-white border border-black/25 text-[12px] font-medium text-black placeholder-[#797777]/50 focus:outline-none focus:border-[#D45060] focus:ring-1 focus:ring-[#D45060] transition resize-y';
   const labelStyle = 'block text-[13px] font-bold text-black mb-1.5';
 
-  const inputErr = (field: string) => (errors[field] ? 'border-[#D45060] bg-[#F88B92]/20' : '');
+  const inputErr = (field: string) =>
+    errors[field] ? 'border-[#D45060] bg-[#F88B92]/20' : '';
+
+  useEffect(() => {
+    return () => {
+      if (data.imagePreview && data.imagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(data.imagePreview);
+      }
+    };
+  }, [data.imagePreview]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
@@ -84,6 +95,9 @@ export default function TambahResepModal({ data, errors, onChange, onClose, onPu
       alert('Ukuran file maks 5MB');
       input.value = '';
       return;
+    }
+    if (data.imagePreview && data.imagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(data.imagePreview);
     }
     onChange('image', file);
     onChange('imagePreview', URL.createObjectURL(file));
@@ -99,17 +113,30 @@ export default function TambahResepModal({ data, errors, onChange, onClose, onPu
 
   return (
     <>
-      <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/50 p-4 overflow-y-auto" onClick={handleBatalClick}>
+      <div
+        className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/50 p-4 overflow-y-auto"
+        onClick={handleBatalClick}
+      >
         <div
           className="relative w-full max-w-[600px] my-6 bg-white rounded-[14px] border border-[#D9D9D9] shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-8 pt-6 pb-8">
-            <h1 className="text-[18px] font-semibold text-black leading-[22px]">Tambah Resep MPASI</h1>
-            <p className="mt-2 text-[13px] font-normal text-black leading-[16px]">Lengkapi data resep di bawah ini!</p>
+            <h1 className="text-[18px] font-semibold text-black leading-[22px]">
+              Tambah Resep MPASI
+            </h1>
+            <p className="mt-2 text-[13px] font-normal text-black leading-[16px]">
+              Lengkapi data resep di bawah ini!
+            </p>
 
             <div className="flex flex-col items-center mt-6 mb-6">
-              <input ref={fileInputRef} type="file" accept="image/jpeg,image/png" onChange={handleFileChange} className="hidden" />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png"
+                onChange={handleFileChange}
+                className="hidden"
+              />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -121,18 +148,31 @@ export default function TambahResepModal({ data, errors, onChange, onClose, onPu
               >
                 {data.imagePreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={data.imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                  <img
+                    src={data.imagePreview}
+                    alt="Preview"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <>
-                    <ImagePlus className="w-[24px] h-[24px] text-[#AAA6A6]/70 mb-2.5" strokeWidth={2} />
-                    <p className="text-[12px] font-medium text-[#8F8F8F] leading-[14px]">Unggah foto menu</p>
-                    <p className="mt-1 text-[10px] font-medium text-[#797777]/50 leading-[12px]">JPG/PNG, maks 5MB</p>
+                    <ImagePlus
+                      className="w-[24px] h-[24px] text-[#AAA6A6]/70 mb-2.5"
+                      strokeWidth={2}
+                    />
+                    <p className="text-[12px] font-medium text-[#8F8F8F] leading-[14px]">
+                      Unggah foto menu
+                    </p>
+                    <p className="mt-1 text-[10px] font-medium text-[#797777]/50 leading-[12px]">
+                      JPG/PNG, maks 5MB
+                    </p>
                   </>
                 )}
               </button>
 
               {errors.image && (
-                <p className="mt-2 text-[12px] font-semibold text-[#D45060]">Foto menu wajib diunggah</p>
+                <p className="mt-2 text-[12px] font-semibold text-[#D45060]">
+                  Foto menu wajib diunggah
+                </p>
               )}
               {data.imagePreview && (
                 <button
@@ -147,7 +187,13 @@ export default function TambahResepModal({ data, errors, onChange, onClose, onPu
 
             <div className="mb-4">
               <label className={labelStyle}>Nama Resep</label>
-              <input type="text" value={data.nama} onChange={(e) => onChange('nama', e.target.value)} placeholder="Contoh: Bubur Ayam Wortel" className={`${inputText} ${inputErr('nama')}`} />
+              <input
+                type="text"
+                value={data.nama}
+                onChange={(e) => onChange('nama', e.target.value)}
+                placeholder="Contoh: Bubur Ayam Wortel"
+                className={`${inputText} ${inputErr('nama')}`}
+              />
             </div>
 
             <div className="mb-6">
@@ -175,36 +221,76 @@ export default function TambahResepModal({ data, errors, onChange, onClose, onPu
 
             <div className="mb-5">
               <label className={labelStyle}>Bahan</label>
-              <textarea value={data.bahan} onChange={(e) => onChange('bahan', e.target.value)} rows={3} className={`${inputArea} min-h-[76px]`} />
+              <textarea
+                value={data.bahan}
+                onChange={(e) => onChange('bahan', e.target.value)}
+                rows={3}
+                className={`${inputArea} min-h-[76px]`}
+              />
             </div>
 
             <div className="mb-5">
               <label className={labelStyle}>Langkah Pembuatan</label>
-              <textarea value={data.langkah} onChange={(e) => onChange('langkah', e.target.value)} rows={3} className={`${inputArea} min-h-[76px]`} />
+              <textarea
+                value={data.langkah}
+                onChange={(e) => onChange('langkah', e.target.value)}
+                rows={3}
+                className={`${inputArea} min-h-[76px]`}
+              />
             </div>
 
             <div className="mb-5">
-              <label className={labelStyle}>Detail Nutrisi <span className="text-[#797777] font-normal">(per porsi)</span></label>
+              <label className={labelStyle}>
+                Detail Nutrisi{' '}
+                <span className="text-[#797777] font-normal">(per porsi)</span>
+              </label>
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <p className="text-[12px] font-semibold text-black/70 mb-1.5">Protein</p>
+                  <p className="text-[12px] font-semibold text-black/70 mb-1.5">
+                    Protein
+                  </p>
                   <div className="flex items-center gap-1.5">
-                    <input type="text" value={data.protein} onChange={(e) => onChange('protein', e.target.value)} className={`${inputText} max-w-[90px] ${inputErr('protein')}`} />
-                    <span className="text-[12px] font-semibold text-[#8F8F8F]/80">gr</span>
+                    <input
+                      type="text"
+                      value={data.protein}
+                      onChange={(e) => onChange('protein', e.target.value)}
+                      className={`${inputText} max-w-[90px] ${inputErr('protein')}`}
+                    />
+                    <span className="text-[12px] font-semibold text-[#8F8F8F]/80">
+                      gr
+                    </span>
                   </div>
                 </div>
                 <div>
-                  <p className="text-[12px] font-semibold text-black/70 mb-1.5">Karbohidrat</p>
+                  <p className="text-[12px] font-semibold text-black/70 mb-1.5">
+                    Karbohidrat
+                  </p>
                   <div className="flex items-center gap-1.5">
-                    <input type="text" value={data.karbohidrat} onChange={(e) => onChange('karbohidrat', e.target.value)} className={`${inputText} max-w-[90px] ${inputErr('karbohidrat')}`} />
-                    <span className="text-[12px] font-semibold text-[#8F8F8F]/80">gr</span>
+                    <input
+                      type="text"
+                      value={data.karbohidrat}
+                      onChange={(e) => onChange('karbohidrat', e.target.value)}
+                      className={`${inputText} max-w-[90px] ${inputErr('karbohidrat')}`}
+                    />
+                    <span className="text-[12px] font-semibold text-[#8F8F8F]/80">
+                      gr
+                    </span>
                   </div>
                 </div>
                 <div>
-                  <p className="text-[12px] font-semibold text-black/70 mb-1.5">Lemak</p>
+                  <p className="text-[12px] font-semibold text-black/70 mb-1.5">
+                    Lemak
+                  </p>
                   <div className="flex items-center gap-1.5">
-                    <input type="text" value={data.lemak} onChange={(e) => onChange('lemak', e.target.value)} className={`${inputText} max-w-[90px] ${inputErr('lemak')}`} />
-                    <span className="text-[12px] font-semibold text-[#8F8F8F]/80">gr</span>
+                    <input
+                      type="text"
+                      value={data.lemak}
+                      onChange={(e) => onChange('lemak', e.target.value)}
+                      className={`${inputText} max-w-[90px] ${inputErr('lemak')}`}
+                    />
+                    <span className="text-[12px] font-semibold text-[#8F8F8F]/80">
+                      gr
+                    </span>
                   </div>
                 </div>
               </div>
@@ -213,17 +299,31 @@ export default function TambahResepModal({ data, errors, onChange, onClose, onPu
             <div className="mb-5">
               <label className={labelStyle}>Estimasi Kalori</label>
               <div className="flex items-center gap-1.5">
-                <input type="text" value={data.kalori} onChange={(e) => onChange('kalori', e.target.value)} className={`${inputText} max-w-[130px] ${inputErr('kalori')}`} />
-                <span className="text-[12px] font-semibold text-[#8F8F8F]/80">kkal</span>
+                <input
+                  type="text"
+                  value={data.kalori}
+                  onChange={(e) => onChange('kalori', e.target.value)}
+                  className={`${inputText} max-w-[130px] ${inputErr('kalori')}`}
+                />
+                <span className="text-[12px] font-semibold text-[#8F8F8F]/80">
+                  kkal
+                </span>
               </div>
             </div>
 
             <div className="mb-5">
-              <label className={labelStyle}>Tips &amp; Penyimpanan <span className="text-[#797777] font-normal">(opsional)</span></label>
-              <textarea value={data.tips} onChange={(e) => onChange('tips', e.target.value)} rows={3} className={`${inputArea} min-h-[76px]`} />
+              <label className={labelStyle}>
+                Tips &amp; Penyimpanan{' '}
+                <span className="text-[#797777] font-normal">(opsional)</span>
+              </label>
+              <textarea
+                value={data.tips}
+                onChange={(e) => onChange('tips', e.target.value)}
+                rows={3}
+                className={`${inputArea} min-h-[76px]`}
+              />
             </div>
 
-            {/* Tombol aksi */}
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
@@ -251,7 +351,6 @@ export default function TambahResepModal({ data, errors, onChange, onClose, onPu
         </div>
       </div>
 
-      {/* MODAL KONFIRMASI BATAL */}
       {showBatalConfirm && (
         <KonfirmasiBatalModal
           onTetap={() => setShowBatalConfirm(false)}

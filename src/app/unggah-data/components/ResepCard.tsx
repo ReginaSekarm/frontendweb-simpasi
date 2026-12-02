@@ -1,8 +1,8 @@
 'use client';
 
 import { MessageCircle } from 'lucide-react';
-import type { Resep } from '../types';
-import { STATUS_RESEP_STYLE } from '../data';
+import type { Resep } from '@/types/unggahData';
+import { STATUS_RESEP_STYLE } from '@/lib/constants/unggahData';
 
 // ================= ICON SVG (dari file edit-pencil.svg, trash-fill.svg & fire_1.svg) =================
 function IconEdit({ className }: { className?: string }) {

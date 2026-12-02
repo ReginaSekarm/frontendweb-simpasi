@@ -1,4 +1,5 @@
-import { api, ApiResponse } from '../lib/api';
+import { api, ApiResponse } from '@/lib/api';
+import type { ApiNotification } from '@/types/notifikasi';
 
 type Body = Record<string, unknown>;
 
@@ -8,6 +9,10 @@ export const authService = {
     logout: () => api('/auth/logout', { method: 'POST' }),
     forgotPassword: (email: string) => api('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
     resendForgotOtp: (email: string) => api('/auth/forgot-password/resend', { method: 'POST', body: { email }, auth: false }),
+    verifyOtp: (body: { email: string; otpCode: string }) =>
+        api('/auth/verify-otp', { method: 'POST', body, auth: false }),
+    resendOtp: (body: { email: string; purpose: string }) =>
+        api<{ retryAfterSeconds?: number }>('/auth/resend-otp', { method: 'POST', body, auth: false }),
     resetPassword: (body: { email: string; otpCode: string; newPassword: string; confirmPassword: string }) =>
         api('/auth/reset-password', { method: 'POST', body, auth: false }),
 };
@@ -27,6 +32,7 @@ export const babyService = {
 export const checkupService = {
     listByBaby: (babyId: number) => api<ApiResponse<unknown[]>>(`/babies/${babyId}/checkups`),
     create: (body: Body) => api('/checkups', { method: 'POST', body }),
+    update: (id: number, body: Body) => api(`/checkups/${id}`, { method: 'PUT', body }),
     remove: (id: number) => api(`/checkups/${id}`, { method: 'DELETE' }),
 };
 
@@ -36,13 +42,17 @@ export const recipeService = {
     create: (body: Body | FormData) => api('/recipes', { method: 'POST', body }),
     update: (id: number, body: Body | FormData) => api(`/recipes/${id}`, { method: 'PUT', body }),
     remove: (id: number) => api(`/recipes/${id}`, { method: 'DELETE' }),
+    uploadPhoto: (formData: FormData) => api<any>('/uploads/recipe-photo', { method: 'POST', body: formData }),
 };
 
 export const notificationService = {
     list: (unreadOnly = false) =>
-        api<{ success: boolean; data: unknown[]; unreadCount: number }>('/notifications', { query: { filter: unreadOnly ? 'unread' : undefined } }),
+        api<{ success: boolean; data: ApiNotification[]; unreadCount?: number; message?: string }>(
+            '/notifications',
+            { query: { filter: unreadOnly ? 'unread' : undefined } }
+        ),
     markRead: (id: number) => api(`/notifications/${id}/read`, { method: 'PUT' }),
-    markAllRead: () => api('/notifications/read-all', { method: 'PUT' }),
+    markAllRead: () => api<{ success: boolean }>('/notifications/read-all', { method: 'PUT' }),
 };
 
 export const profileService = {
@@ -50,4 +60,5 @@ export const profileService = {
     update: (body: Body) => api('/kader/profile', { method: 'PUT', body }),
     changePassword: (body: { oldPassword: string; newPassword: string; confirmPassword: string }) =>
         api('/kader/change-password', { method: 'PUT', body }),
+    uploadPhoto: (formData: FormData) => api<any>('/uploads/profile-photo', { method: 'POST', body: formData }),
 };

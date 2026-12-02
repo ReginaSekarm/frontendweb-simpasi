@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { Calendar } from 'lucide-react';
-import type { PemeriksaanForm } from '../types';
-import { BAHAN_MAKANAN_LIST } from '../data';
+import type { PemeriksaanForm } from '@/types/unggahData';
+import { BAHAN_MAKANAN_LIST } from '@/lib/constants/unggahData';
+import { parseTanggal, formatTanggal } from '@/lib/dateBalita';
 
 type Props = {
   data: PemeriksaanForm;
@@ -13,29 +14,7 @@ type Props = {
   onToggleBahan: (bahan: string) => void;
   onClose: () => void;
   onSave: () => void;
-  onDelete: () => void;
 };
-
-// ================= DATE HELPERS (FORMAT ANGKA YYYY-MM-DD / DD/MM/YYYY) =================
-function parseTanggal(str: string): string {
-  if (!str) return '';
-  // Jika format sudah YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-  // Jika format DD/MM/YYYY
-  if (str.includes('/')) {
-    const [d, m, y] = str.split('/');
-    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-  }
-  return str;
-}
-
-function formatTanggal(isoDate: string): string {
-  if (!isoDate) return '';
-  const [year, month, day] = isoDate.split('-');
-  if (!year || !month || !day) return isoDate;
-  // Mengubah ke format DD/MM/YYYY agar konsisten berupa angka
-  return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
-}
 
 // ================= KONFIRMASI BATAL =================
 function KonfirmasiBatalModal({
@@ -103,9 +82,12 @@ export default function PemeriksaanModal({
     'w-full h-[40px] px-3 rounded-[8px] bg-[#D9D9D9]/30 border border-black/50 text-[#1a1a1a] placeholder-[#8F8F8F] text-[13px] font-medium focus:outline-none focus:border-[#D45060] focus:ring-1 focus:ring-[#D45060] transition';
   const labelStyle = 'block text-[13px] font-bold text-black mb-1.5';
 
-  const inputErr = (field: string) => (errors[field] ? 'bg-[#F88B92]/40 border-[#D45060]' : '');
+  const inputErr = (field: string) =>
+    errors[field] ? 'bg-[#F88B92]/40 border-[#D45060]' : '';
   const errText = (field: string) =>
-    errors[field] ? <p className="mt-1 text-[11px] text-[#D45060] font-semibold">Wajib Diisi</p> : null;
+    errors[field] ? (
+      <p className="mt-1 text-[11px] text-[#D45060] font-semibold">Wajib Diisi</p>
+    ) : null;
 
   const title = mode === 'edit' ? 'Edit Pemeriksaan Stunting' : 'Pemeriksaan Stunting';
 
@@ -117,7 +99,10 @@ export default function PemeriksaanModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4" onClick={handleBatalClick}>
+      <div
+        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+        onClick={handleBatalClick}
+      >
         <div
           className="relative w-full max-w-[820px] max-h-[92vh] flex flex-col bg-white rounded-[16px] overflow-hidden shadow-2xl"
           onClick={(e) => e.stopPropagation()}
@@ -125,15 +110,25 @@ export default function PemeriksaanModal({
           <div className="flex-1 overflow-y-auto px-7 pt-6 pb-5">
             <div className="mb-5">
               <h1 className="text-[20px] font-bold text-black leading-tight">{title}</h1>
-              <p className="mt-1 text-[12px] text-black leading-snug">Pastikan data diinput sesuai dengan pengukuran fisik</p>
+              <p className="mt-1 text-[12px] text-black leading-snug">
+                Pastikan data diinput sesuai dengan pengukuran fisik
+              </p>
             </div>
 
             <div className="mb-5">
-              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">Identitas Balita & Orang Tua</h2>
+              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">
+                Identitas Balita &amp; Orang Tua
+              </h2>
 
               <div className="mb-3">
                 <label className={labelStyle}>Nama Lengkap</label>
-                <input type="text" value={data.nama} onChange={(e) => onChange('nama', e.target.value)} placeholder="Masukkan nama lengkap balita" className={`${inputIdentitas} ${inputErr('nama')}`} />
+                <input
+                  type="text"
+                  value={data.nama}
+                  onChange={(e) => onChange('nama', e.target.value)}
+                  placeholder="Masukkan nama lengkap balita"
+                  className={`${inputIdentitas} ${inputErr('nama')}`}
+                />
                 {errText('nama')}
               </div>
 
@@ -171,16 +166,28 @@ export default function PemeriksaanModal({
 
                 <div>
                   <label className={labelStyle}>Usia</label>
-                  <input type="text" value={data.usia} onChange={(e) => onChange('usia', e.target.value)} placeholder="Contoh: 15 Bulan" className={`${inputIdentitas} ${inputErr('usia')}`} />
+                  <input
+                    type="text"
+                    value={data.usia}
+                    onChange={(e) => onChange('usia', e.target.value)}
+                    placeholder="Contoh: 15 Bulan"
+                    className={`${inputIdentitas} ${inputErr('usia')}`}
+                  />
                   {errText('usia')}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 mb-3">
                 <div>
-                  <label className={labelStyle}>Tempat & Tanggal lahir</label>
+                  <label className={labelStyle}>Tempat &amp; Tanggal lahir</label>
                   <div className="flex gap-2">
-                    <input type="text" value={data.tempatLahir} onChange={(e) => onChange('tempatLahir', e.target.value)} placeholder="Tempat" className={`${inputIdentitas} flex-[1] ${inputErr('tempatLahir')}`} />
+                    <input
+                      type="text"
+                      value={data.tempatLahir}
+                      onChange={(e) => onChange('tempatLahir', e.target.value)}
+                      placeholder="Tempat"
+                      className={`${inputIdentitas} flex-[1] ${inputErr('tempatLahir')}`}
+                    />
                     <div className="relative flex-[1.4]">
                       <input
                         type="text"
@@ -207,39 +214,77 @@ export default function PemeriksaanModal({
                 </div>
                 <div>
                   <label className={labelStyle}>Nama Orang Tua</label>
-                  <input type="text" value={data.namaOrtu} onChange={(e) => onChange('namaOrtu', e.target.value)} placeholder="Masukkan nama orang tua" className={`${inputIdentitas} ${inputErr('namaOrtu')}`} />
+                  <input
+                    type="text"
+                    value={data.namaOrtu}
+                    onChange={(e) => onChange('namaOrtu', e.target.value)}
+                    placeholder="Masukkan nama orang tua"
+                    className={`${inputIdentitas} ${inputErr('namaOrtu')}`}
+                  />
                   {errText('namaOrtu')}
                 </div>
               </div>
 
               <div>
                 <label className={labelStyle}>Email</label>
-                <input type="email" value={data.email} onChange={(e) => onChange('email', e.target.value)} placeholder="nama@gmail.com" className={`${inputIdentitas} ${inputErr('email')}`} />
+                <input
+                  type="email"
+                  value={data.email}
+                  onChange={(e) => onChange('email', e.target.value)}
+                  placeholder="nama@gmail.com"
+                  className={`${inputIdentitas} ${inputErr('email')}`}
+                />
                 {errText('email')}
               </div>
             </div>
 
             <div className="mb-5">
-              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">Parameter Antropometri</h2>
+              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">
+                Parameter Antropometri
+              </h2>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3 mb-3">
                 <div>
                   <label className={labelStyle}>BB (kg)</label>
-                  <input type="text" value={data.bb} onChange={(e) => onChange('bb', e.target.value)} placeholder="0" className={`${inputParam} ${inputErr('bb')}`} />
+                  <input
+                    type="text"
+                    value={data.bb}
+                    onChange={(e) => onChange('bb', e.target.value)}
+                    placeholder="0"
+                    className={`${inputParam} ${inputErr('bb')}`}
+                  />
                   {errText('bb')}
                 </div>
                 <div>
                   <label className={labelStyle}>TB (cm)</label>
-                  <input type="text" value={data.tb} onChange={(e) => onChange('tb', e.target.value)} placeholder="0" className={`${inputParam} ${inputErr('tb')}`} />
+                  <input
+                    type="text"
+                    value={data.tb}
+                    onChange={(e) => onChange('tb', e.target.value)}
+                    placeholder="0"
+                    className={`${inputParam} ${inputErr('tb')}`}
+                  />
                   {errText('tb')}
                 </div>
                 <div>
                   <label className={labelStyle}>LK (cm)</label>
-                  <input type="text" value={data.lk} onChange={(e) => onChange('lk', e.target.value)} placeholder="0" className={`${inputParam} ${inputErr('lk')}`} />
+                  <input
+                    type="text"
+                    value={data.lk}
+                    onChange={(e) => onChange('lk', e.target.value)}
+                    placeholder="0"
+                    className={`${inputParam} ${inputErr('lk')}`}
+                  />
                   {errText('lk')}
                 </div>
                 <div>
                   <label className={labelStyle}>LiLA (cm)</label>
-                  <input type="text" value={data.lila} onChange={(e) => onChange('lila', e.target.value)} placeholder="0" className={`${inputParam} ${inputErr('lila')}`} />
+                  <input
+                    type="text"
+                    value={data.lila}
+                    onChange={(e) => onChange('lila', e.target.value)}
+                    placeholder="0"
+                    className={`${inputParam} ${inputErr('lila')}`}
+                  />
                   {errText('lila')}
                 </div>
               </div>
@@ -257,7 +302,9 @@ export default function PemeriksaanModal({
             </div>
 
             <div className="mb-5">
-              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">Bahan Makanan Yang Direkomendasikan</h2>
+              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">
+                Bahan Makanan Yang Direkomendasikan
+              </h2>
               <div className="flex flex-wrap gap-2">
                 {BAHAN_MAKANAN_LIST.map((bahan) => {
                   const isActive = data.bahanMakanan.includes(bahan);
@@ -267,7 +314,9 @@ export default function PemeriksaanModal({
                       type="button"
                       onClick={() => onToggleBahan(bahan)}
                       className={`h-[36px] px-4 flex items-center justify-center rounded-full font-bold text-[12px] transition-all cursor-pointer border ${
-                        isActive ? 'bg-[#F88B92]/50 border-[#D45060] text-black' : 'bg-[#D9D9D9]/30 border-black/50 text-black hover:bg-[#D9D9D9]/50'
+                        isActive
+                          ? 'bg-[#F88B92]/50 border-[#D45060] text-black'
+                          : 'bg-[#D9D9D9]/30 border-black/50 text-black hover:bg-[#D9D9D9]/50'
                       }`}
                     >
                       <span>{bahan}</span>
@@ -278,21 +327,59 @@ export default function PemeriksaanModal({
             </div>
 
             <div>
-              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">Kondisi & Tanggal Pemeriksaan</h2>
+              <h2 className="text-[#D45060] font-bold text-[13px] uppercase tracking-wide mb-3">
+                Kondisi &amp; Tanggal Pemeriksaan
+              </h2>
 
               <div className="mb-4">
                 <label className={labelStyle}>Kondisi Balita</label>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => onChange('kondisi', 'Normal')} className={`h-[36px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${data.kondisi === 'Normal' ? 'bg-[#A8CEE0] text-[#006199]' : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'}`}>
-                    <span className={`w-[8px] h-[8px] rounded-full ${data.kondisi === 'Normal' ? 'bg-[#006199]' : 'bg-black'}`} />
+                  <button
+                    type="button"
+                    onClick={() => onChange('kondisi', 'Normal')}
+                    className={`h-[36px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${
+                      data.kondisi === 'Normal'
+                        ? 'bg-[#A8CEE0] text-[#006199]'
+                        : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'
+                    }`}
+                  >
+                    <span
+                      className={`w-[8px] h-[8px] rounded-full ${
+                        data.kondisi === 'Normal' ? 'bg-[#006199]' : 'bg-black'
+                      }`}
+                    />
                     <span>Normal</span>
                   </button>
-                  <button type="button" onClick={() => onChange('kondisi', 'Berisiko')} className={`h-[36px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${data.kondisi === 'Berisiko' ? 'bg-[#FFD444]/60 text-[#E38621]' : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'}`}>
-                    <span className={`w-[8px] h-[8px] rounded-full ${data.kondisi === 'Berisiko' ? 'bg-[#E38621]' : 'bg-black'}`} />
+                  <button
+                    type="button"
+                    onClick={() => onChange('kondisi', 'Berisiko')}
+                    className={`h-[36px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${
+                      data.kondisi === 'Berisiko'
+                        ? 'bg-[#FFD444]/60 text-[#E38621]'
+                        : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'
+                    }`}
+                  >
+                    <span
+                      className={`w-[8px] h-[8px] rounded-full ${
+                        data.kondisi === 'Berisiko' ? 'bg-[#E38621]' : 'bg-black'
+                      }`}
+                    />
                     <span>Berisiko</span>
                   </button>
-                  <button type="button" onClick={() => onChange('kondisi', 'Stunting')} className={`h-[36px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${data.kondisi === 'Stunting' ? 'bg-[#FCEBD5] text-[#DD2E44]' : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'}`}>
-                    <span className={`w-[8px] h-[8px] rounded-full ${data.kondisi === 'Stunting' ? 'bg-[#DD2E44]' : 'bg-black'}`} />
+                  <button
+                    type="button"
+                    onClick={() => onChange('kondisi', 'Stunting')}
+                    className={`h-[36px] px-4 flex items-center gap-2 rounded-[8px] font-bold text-[12px] transition-colors cursor-pointer ${
+                      data.kondisi === 'Stunting'
+                        ? 'bg-[#FCEBD5] text-[#DD2E44]'
+                        : 'bg-white border border-[#AAA6A6] text-black hover:bg-[#F7F8F0]'
+                    }`}
+                  >
+                    <span
+                      className={`w-[8px] h-[8px] rounded-full ${
+                        data.kondisi === 'Stunting' ? 'bg-[#DD2E44]' : 'bg-black'
+                      }`}
+                    />
                     <span>Stunting</span>
                   </button>
                 </div>
@@ -312,7 +399,9 @@ export default function PemeriksaanModal({
                     ref={tglPeriksaRef}
                     type="date"
                     value={parseTanggal(data.tanggalPemeriksaan)}
-                    onChange={(e) => onChange('tanggalPemeriksaan', formatTanggal(e.target.value))}
+                    onChange={(e) =>
+                      onChange('tanggalPemeriksaan', formatTanggal(e.target.value))
+                    }
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     tabIndex={-1}
                     aria-label="Pilih tanggal pemeriksaan"
@@ -333,7 +422,11 @@ export default function PemeriksaanModal({
               >
                 Batal
               </button>
-              <button type="button" onClick={onSave} className="h-[42px] px-7 bg-[#D45060] hover:bg-[#c44454] rounded-[10px] text-white font-bold text-[15px] transition-colors cursor-pointer">
+              <button
+                type="button"
+                onClick={onSave}
+                className="h-[42px] px-7 bg-[#D45060] hover:bg-[#c44454] rounded-[10px] text-white font-bold text-[15px] transition-colors cursor-pointer"
+              >
                 Simpan
               </button>
             </div>
