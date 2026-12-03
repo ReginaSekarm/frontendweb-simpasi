@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import type { Resep } from '@/types/unggahData';
 import { STATUS_RESEP_STYLE } from '@/lib/constants/unggahData';
@@ -68,6 +69,27 @@ function IconFire({ className }: { className?: string }) {
   );
 }
 
+// ================= PENANDA KOMENTAR SUDAH DILIHAT (localStorage) =================
+const SEEN_KEY_PREFIX = 'simpasi:resep-comments-seen:';
+
+function readSeenCount(key: string): number {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed = raw === null ? 0 : parseInt(raw, 10);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  } catch {
+    return 0;
+  }
+}
+
+function writeSeenCount(key: string, value: number) {
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch {
+    // abaikan jika storage tidak tersedia (mis. private mode)
+  }
+}
+
 type Props = {
   resep: Resep;
   isActive?: boolean;
@@ -86,8 +108,29 @@ export default function ResepCard({
   const isDraft = resep.status === 'Draft';
   const commentCount = isDraft ? 0 : (resep.commentsCount ?? 0);
 
+  // Jumlah komentar yang sudah dilihat kader (disimpan per resep)
+  const storageKey = `${SEEN_KEY_PREFIX}${resep.id}`;
+  const [seenCount, setSeenCount] = useState(0);
+  const [isSeenLoaded, setIsSeenLoaded] = useState(false);
+
+  // Baca dari localStorage setelah mount (hindari mismatch hydration SSR)
+  useEffect(() => {
+    setSeenCount(readSeenCount(storageKey));
+    setIsSeenLoaded(true);
+  }, [storageKey]);
+
+  // Komentar yang belum dilihat = total - yang sudah dilihat
+  const unreadCount = isSeenLoaded ? Math.max(0, commentCount - seenCount) : 0;
+
   const handleCommentClick = () => {
     if (isDraft) return;
+
+    // Tandai semua komentar saat ini sebagai sudah dilihat -> badge hilang
+    if (commentCount > 0) {
+      setSeenCount(commentCount);
+      writeSeenCount(storageKey, commentCount);
+    }
+
     onCommentClick(resep);
   };
 
@@ -145,7 +188,9 @@ export default function ResepCard({
           aria-label={
             isDraft
               ? 'Komentar tidak tersedia untuk resep draft'
-              : `Lihat komentar ${resep.nama}`
+              : unreadCount > 0
+                ? `Lihat komentar ${resep.nama}, ${unreadCount} komentar belum dilihat`
+                : `Lihat komentar ${resep.nama}`
           }
           className={`relative w-[30px] h-[30px] rounded-full flex items-center justify-center shadow-[0px_4px_4px_rgba(0,0,0,0.25)] transition-colors ${
             isDraft
@@ -162,9 +207,13 @@ export default function ResepCard({
             strokeWidth={2.2}
           />
 
-          {!isDraft && commentCount > 0 && (
-            <span className="absolute -top-[3px] -right-[3px] min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#D45060] text-white font-semibold text-[9px] leading-none flex items-center justify-center">
-              {commentCount}
+          {/* Badge hanya tampil jika ada komentar yang belum dilihat kader */}
+          {!isDraft && unreadCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-[3px] -right-[3px] min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#D45060] text-white font-semibold text-[9px] leading-none flex items-center justify-center"
+            >
+              {unreadCount}
             </span>
           )}
         </button>

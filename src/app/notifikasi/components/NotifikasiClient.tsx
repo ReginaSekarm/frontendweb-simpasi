@@ -13,6 +13,32 @@ const getErrorMessage = (err: unknown, fallback: string): string => {
   return fallback;
 };
 
+const BULAN_SINGKAT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+function formatTimeAgo(dateString: string): string {
+  if (!dateString) return '';
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return '';
+
+  const now = new Date();
+  const diffMs = Math.max(0, now.getTime() - d.getTime());
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+
+  if (diffMinutes < 1) return 'Baru saja';
+  if (diffMinutes < 60) return `${diffMinutes} menit yang lalu`;
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} jam yang lalu`;
+
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return `${diffDays} hari yang lalu`;
+
+  return `${d.getDate()} ${BULAN_SINGKAT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export default function NotifikasiClient() {
   const router = useRouter();
 
@@ -84,17 +110,6 @@ export default function NotifikasiClient() {
     } catch (error: unknown) {
       console.error('Gagal menandai semua dibaca:', error);
     }
-  };
-
-  const formatTime = (dateString: string) => {
-    if (!dateString) return '';
-    const d = new Date(dateString);
-    return d.toLocaleString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
   };
 
   return (
@@ -191,7 +206,7 @@ export default function NotifikasiClient() {
                       {n.message}
                     </p>
                     <p className="mt-1 sm:mt-[4px] text-xs sm:text-[13px] text-[#8F8F8F]">
-                      {formatTime(n.created_at)}
+                      {formatTimeAgo(n.created_at)}
                     </p>
                   </div>
 

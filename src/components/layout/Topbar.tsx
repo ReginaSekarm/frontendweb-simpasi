@@ -37,16 +37,31 @@ function getNotifHref(n: ApiNotification): string {
   return '/notifikasi';
 }
 
+const BULAN_SINGKAT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+// Format waktu disamakan dengan halaman /notifikasi
 function formatTimeAgo(dateString: string): string {
   if (!dateString) return '';
   const d = new Date(dateString);
+  if (isNaN(d.getTime())) return '';
+
   const now = new Date();
-  const diffHours = Math.floor((now.getTime() - d.getTime()) / (1000 * 60 * 60));
-  if (diffHours < 24) {
-    return `${Math.max(1, diffHours)} jam yang lalu`;
-  }
+  const diffMs = Math.max(0, now.getTime() - d.getTime());
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+
+  if (diffMinutes < 1) return 'Baru saja';
+  if (diffMinutes < 60) return `${diffMinutes} menit yang lalu`;
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} jam yang lalu`;
+
   const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays} hari`;
+  if (diffDays < 30) return `${diffDays} hari yang lalu`;
+
+  return `${d.getDate()} ${BULAN_SINGKAT[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export default function Topbar({
