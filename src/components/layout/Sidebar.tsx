@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { X } from 'lucide-react';
 import { clearToken } from '@/lib/auth';
 import { authService } from '@/services';
 import KonfirmasiKeluarModal from '@/components/ui/KonfirmasiKeluarModal';
@@ -111,39 +110,28 @@ export default function Sidebar({
       <aside
         className={`
           fixed lg:static inset-y-0 left-0 z-40
-          w-[205px] lg:w-[185px] shrink-0 h-full bg-[#D45060] flex flex-col
+          w-[185px] shrink-0 h-full bg-[#D45060] flex flex-col
           transform transition-transform duration-300 ease-in-out
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:translate-x-0
         `}
       >
-        <div className="flex items-center justify-between gap-[8px] px-[14px] h-[80px] border-b border-[#D9D9D9]/40">
-          <div className="flex items-center gap-[10px] min-w-0">
-            <div className="w-[38px] h-[38px] shrink-0 flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/start-face.png"
-                alt="Logo SiMPASI"
-                className="w-full h-full object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-white font-bold text-[18px] leading-[20px]">SiMPASI</h1>
-              <p className="text-white text-[12px] leading-[15px] truncate">Kader Posyandu</p>
-            </div>
+        <div className="flex items-center gap-[10px] px-[16px] h-[80px] border-b border-[#D9D9D9]/40">
+          <div className="w-[40px] h-[40px] shrink-0 flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/start-face.png"
+              alt="Logo SiMPASI"
+              className="w-full h-full object-contain"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
           </div>
-
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Tutup menu"
-            className="lg:hidden shrink-0 w-[28px] h-[28px] flex items-center justify-center rounded-lg text-white/90 hover:bg-white/15 transition-colors cursor-pointer"
-          >
-            <X className="w-[18px] h-[18px]" strokeWidth={2.3} />
-          </button>
+          <div>
+            <h1 className="text-white font-bold text-[18px] leading-[20px]">SiMPASI</h1>
+            <p className="text-white text-[13px] leading-[15px]">Kader Posyandu</p>
+          </div>
         </div>
 
         <nav className="flex-1 pl-[16px] pt-[16px] space-y-[6px]">
