@@ -49,12 +49,13 @@ export function hitungKondisi(params: {
   const bulan = parseUsiaBulan(params.usia);
   const tb = toNum(params.tb);
 
-  if (bulan === null || bulan < 0 || bulan > 60) return null;
+  if (bulan === null || bulan < 0) return null;
   if (!params.jenisKelamin) return null;
   if (!Number.isFinite(tb) || tb <= 0) return null;
 
+  const indeksBulan = Math.min(bulan, 60);
   const laki = params.jenisKelamin.toLowerCase().includes('laki');
-  const batas = (laki ? BATAS_MIN2SD_LAKI : BATAS_MIN2SD_PEREMPUAN)[bulan];
+  const batas = (laki ? BATAS_MIN2SD_LAKI : BATAS_MIN2SD_PEREMPUAN)[indeksBulan];
 
   // 1. Stunting: TB di bawah -2 SD
   if (tb < batas) return 'Stunting';
@@ -62,7 +63,7 @@ export function hitungKondisi(params: {
   // 2. Berisiko: TB hampir di batas, atau LiLA kecil
   if (tb < batas + MARGIN_BERISIKO_CM) return 'Berisiko';
   const lila = toNum(params.lila ?? '');
-  if (bulan >= 6 && Number.isFinite(lila) && lila > 0 && lila < LILA_BERISIKO_CM) {
+  if (indeksBulan >= 6 && Number.isFinite(lila) && lila > 0 && lila < LILA_BERISIKO_CM) {
     return 'Berisiko';
   }
 
