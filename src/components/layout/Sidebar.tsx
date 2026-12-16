@@ -101,7 +101,7 @@ export default function Sidebar({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-35 bg-black/50 lg:hidden"
           onClick={handleClose}
           aria-hidden="true"
         />
