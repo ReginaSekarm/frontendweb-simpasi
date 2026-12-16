@@ -12,6 +12,7 @@ import Toast from '@/components/ui/Toast';
 import PemeriksaanModal from '@/app/unggah-data/components/PemeriksaanModal';
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal';
 import { babyService, checkupService } from '@/services';
+import { hitungKondisi } from '@/lib/kondisiBalita';
 
 // ================= HELPERS =================
 const BULAN_MAP: Record<string, string> = {
@@ -234,7 +235,33 @@ export default function DetailRiwayatClient() {
   };
 
   const handleChangePeriksa = (field: keyof PemeriksaanForm, value: string | string[]) => {
-    setPeriksaForm((prev) => ({ ...prev, [field]: value }));
+    setPeriksaForm((prev) => {
+      const next = { ...prev, [field]: value };
+
+      if (
+        (field === 'tb' ||
+          field === 'lila' ||
+          field === 'usia' ||
+          field === 'jenisKelamin') &&
+        typeof value === 'string'
+      ) {
+        const kondisiOtomatis = hitungKondisi({
+          usia: next.usia,
+          jenisKelamin: next.jenisKelamin,
+          tb: next.tb,
+          lila: next.lila,
+        });
+
+        if (kondisiOtomatis) {
+          next.kondisi = kondisiOtomatis;
+        } else if (field === 'tb') {
+          next.kondisi = EMPTY_PEMERIKSAAN.kondisi;
+        }
+      }
+
+      return next;
+    });
+
     if (periksaErrors[field]) setPeriksaErrors((prev) => ({ ...prev, [field]: false }));
   };
 
