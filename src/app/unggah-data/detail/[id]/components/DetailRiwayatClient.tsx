@@ -28,6 +28,10 @@ const toSQLDate = (str: string): string => {
   const today = new Date().toISOString().split('T')[0];
   if (!str) return today;
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const dmy = str.trim().match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
   const parts = str.trim().split(' ');
   if (parts.length === 3 && BULAN_MAP[parts[1]]) {
     return `${parts[2]}-${BULAN_MAP[parts[1]]}-${parts[0].padStart(2, '0')}`;
