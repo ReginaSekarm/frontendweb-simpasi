@@ -406,6 +406,18 @@ export default function UnggahDataClient() {
     if (found) {
       setActiveTab('Resep');
       setCommentPanelResep(found);
+
+      // Tandai komentar resep ini sudah dilihat agar badge merah di ResepCard hilang
+      if ((found.commentsCount ?? 0) > 0) {
+        try {
+          window.localStorage.setItem(
+            `simpasi:resep-comments-seen:${found.id}`,
+            String(found.commentsCount)
+          );
+        } catch {
+          // abaikan jika storage tidak tersedia
+        }
+      }
     }
   }, [searchParams, resepList]);
 

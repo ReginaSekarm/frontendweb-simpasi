@@ -90,9 +90,24 @@ export default function NotifikasiClient() {
       }
     }
 
-    const targetRecipeId = n.recipe_id ?? n.reference_id;
+    // Antisipasi variasi nama field ID dari backend
+    const raw = n as ApiNotification & Record<string, unknown>;
+    const targetRecipeId =
+      n.recipe_id ??
+      n.reference_id ??
+      raw.recipeId ??
+      raw.referenceId ??
+      raw.target_id;
 
-    if (n.type === 'komentar' || n.type === 'resep') {
+    // Antisipasi huruf besar/kecil atau istilah Inggris dari backend
+    const tipe = String(n.type ?? '').toLowerCase();
+    const isKomentarAtauResep =
+      tipe.includes('komentar') ||
+      tipe.includes('comment') ||
+      tipe.includes('resep') ||
+      tipe.includes('recipe');
+
+    if (isKomentarAtauResep) {
       if (targetRecipeId) {
         router.push(`/unggah-data/resep?commentRecipeId=${targetRecipeId}`);
       } else {
