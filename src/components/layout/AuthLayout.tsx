@@ -40,7 +40,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           }}
         >
           <Image
-            src="/images/star_1.png"
+            src="/images/Star_1.png"
             alt=""
             fill
             priority
@@ -60,7 +60,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           }}
         >
           <Image
-            src="/images/star_3.png"
+            src="/images/Star_3.png"
             alt=""
             fill
             priority
