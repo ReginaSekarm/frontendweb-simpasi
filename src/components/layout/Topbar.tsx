@@ -30,11 +30,32 @@ const ICON_MAP: Record<string, { Icon: typeof MessageCircle; bg: string; color: 
 };
 
 function getNotifHref(n: ApiNotification): string {
-  const targetRecipeId = n.recipe_id ?? n.reference_id;
-  if ((n.type === 'komentar' || n.type === 'balasan' || n.type === 'resep') && targetRecipeId) {
-    return `/unggah-data/resep?commentRecipeId=${targetRecipeId}`;
+  const raw = n as unknown as Record<string, any>;
+  const tipe = String(n.type ?? '').toLowerCase();
+  const teks = `${n.title ?? ''} ${n.message ?? ''}`.toLowerCase();
+
+  // Notifikasi pemeriksaan/balita
+  if (tipe.includes('pemeriksaan') || tipe.includes('checkup') || teks.includes('pemeriksaan')) {
+    const babyId = n.reference_id ?? raw.baby_id ?? raw.babyId ?? raw.data?.baby_id;
+    return babyId ? `/unggah-data/detail/${babyId}` : '/unggah-data';
   }
-  return '/notifikasi';
+
+  // Notifikasi komentar resep: cari ID resep dari berbagai kemungkinan field
+  const recipeId =
+    n.recipe_id ??
+    n.reference_id ??
+    raw.recipeId ??
+    raw.referenceId ??
+    raw.target_id ??
+    raw.data?.recipe_id ??
+    raw.data?.recipeId ??
+    raw.recipe?.id;
+
+  if (recipeId) return `/unggah-data/resep?commentRecipeId=${recipeId}`;
+
+  // Cadangan: cocokkan nama resep dari teks notifikasi
+  const q = encodeURIComponent(`${n.title ?? ''} ${n.message ?? ''}`.trim());
+  return `/unggah-data/resep?commentQuery=${q}`;
 }
 
 const BULAN_SINGKAT = [
