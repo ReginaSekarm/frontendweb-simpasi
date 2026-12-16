@@ -397,17 +397,29 @@ export default function UnggahDataClient() {
 
   useEffect(() => {
     const commentRecipeIdParam = searchParams.get('commentRecipeId');
-    if (!commentRecipeIdParam) {
+    const commentQueryParam = searchParams.get('commentQuery');
+
+    if (!commentRecipeIdParam && !commentQueryParam) {
       setCommentPanelResep(null);
       return;
     }
     if (resepList.length === 0) return;
-    const found = resepList.find((r) => Number(r.id) === Number(commentRecipeIdParam));
+
+    let found: Resep | undefined;
+
+    if (commentRecipeIdParam) {
+      found = resepList.find((r) => String(r.id) === String(commentRecipeIdParam));
+    } else if (commentQueryParam) {
+      const teksNotif = commentQueryParam.toLowerCase();
+      found = resepList.find(
+        (r) => r.nama && teksNotif.includes(r.nama.trim().toLowerCase())
+      );
+    }
+
     if (found) {
       setActiveTab('Resep');
       setCommentPanelResep(found);
 
-      // Tandai komentar resep ini sudah dilihat agar badge merah di ResepCard hilang
       if ((found.commentsCount ?? 0) > 0) {
         try {
           window.localStorage.setItem(

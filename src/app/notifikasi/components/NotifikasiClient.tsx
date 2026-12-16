@@ -90,29 +90,34 @@ export default function NotifikasiClient() {
       }
     }
 
-    // Antisipasi variasi nama field ID dari backend
-    const raw = n as ApiNotification & Record<string, unknown>;
+    const raw = n as unknown as Record<string, any>;
+    const tipe = String(n.type ?? '').toLowerCase();
+    const gabunganTeks = `${n.title ?? ''} ${n.message ?? ''}`.toLowerCase();
+
+    // Jika notifikasi terkait pemeriksaan/balita, arahkan ke tab Pemeriksaan
+    if (tipe.includes('pemeriksaan') || tipe.includes('checkup') || gabunganTeks.includes('pemeriksaan')) {
+      const babyId = n.reference_id ?? raw.baby_id ?? raw.babyId ?? raw.data?.baby_id;
+      router.push(babyId ? `/unggah-data/detail/${babyId}` : '/unggah-data');
+      return;
+    }
+
+    // Cari ID resep dari berbagai kemungkinan nama field di respons API
     const targetRecipeId =
       n.recipe_id ??
       n.reference_id ??
       raw.recipeId ??
       raw.referenceId ??
-      raw.target_id;
+      raw.target_id ??
+      raw.data?.recipe_id ??
+      raw.data?.recipeId ??
+      raw.recipe?.id;
 
-    // Antisipasi huruf besar/kecil atau istilah Inggris dari backend
-    const tipe = String(n.type ?? '').toLowerCase();
-    const isKomentarAtauResep =
-      tipe.includes('komentar') ||
-      tipe.includes('comment') ||
-      tipe.includes('resep') ||
-      tipe.includes('recipe');
-
-    if (isKomentarAtauResep) {
-      if (targetRecipeId) {
-        router.push(`/unggah-data/resep?commentRecipeId=${targetRecipeId}`);
-      } else {
-        router.push('/unggah-data/resep');
-      }
+    if (targetRecipeId) {
+      router.push(`/unggah-data/resep?commentRecipeId=${targetRecipeId}`);
+    } else {
+      // Cadangan jika API notifikasi belum mengirim recipe_id: kirim judul/pesan untuk dicocokkan
+      const queryText = encodeURIComponent(`${n.title ?? ''} ${n.message ?? ''}`.trim());
+      router.push(`/unggah-data/resep?commentQuery=${queryText}`);
     }
   };
 
