@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Balita, PemeriksaanForm, ToastState } from '@/types/unggahData';
 import { EMPTY_PEMERIKSAAN } from '@/lib/constants/unggahData';
 import { checkupService } from '@/services';
+import { hitungKondisi } from '@/lib/kondisiBalita';
 
 type SetToast = React.Dispatch<React.SetStateAction<ToastState>>;
 
@@ -49,8 +50,43 @@ export function usePemeriksaanForm(setToast: SetToast) {
   };
 
   const handleChange = (field: keyof PemeriksaanForm, value: string | string[]) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: false }));
+    let autoUpdatedKondisi = false;
+
+    setForm((prev) => {
+      const next = { ...prev, [field]: value };
+
+      if (
+        (field === 'tb' ||
+          field === 'lila' ||
+          field === 'usia' ||
+          field === 'jenisKelamin') &&
+        typeof value === 'string'
+      ) {
+        const kondisiOtomatis = hitungKondisi({
+          usia: next.usia,
+          jenisKelamin: next.jenisKelamin,
+          tb: next.tb,
+          lila: next.lila,
+        });
+
+        if (kondisiOtomatis) {
+          next.kondisi = kondisiOtomatis;
+          autoUpdatedKondisi = true;
+        } else if (field === 'tb') {
+          next.kondisi = EMPTY_PEMERIKSAAN.kondisi;
+        }
+      }
+
+      return next;
+    });
+
+    if (errors[field] || (autoUpdatedKondisi && errors.kondisi)) {
+      setErrors((prev) => ({
+        ...prev,
+        [field]: false,
+        ...(autoUpdatedKondisi ? { kondisi: false } : {}),
+      }));
+    }
   };
 
   const handleToggleBahan = (bahan: string) => {
