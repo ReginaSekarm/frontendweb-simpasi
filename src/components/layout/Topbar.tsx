@@ -34,13 +34,11 @@ function getNotifHref(n: ApiNotification): string {
   const tipe = String(n.type ?? '').toLowerCase();
   const teks = `${n.title ?? ''} ${n.message ?? ''}`.toLowerCase();
 
-  // Notifikasi pemeriksaan/balita
   if (tipe.includes('pemeriksaan') || tipe.includes('checkup') || teks.includes('pemeriksaan')) {
     const babyId = n.reference_id ?? raw.baby_id ?? raw.babyId ?? raw.data?.baby_id;
     return babyId ? `/unggah-data/detail/${babyId}` : '/unggah-data';
   }
 
-  // Notifikasi komentar resep: cari ID resep dari berbagai kemungkinan field
   const recipeId =
     n.recipe_id ??
     n.reference_id ??
@@ -53,7 +51,6 @@ function getNotifHref(n: ApiNotification): string {
 
   if (recipeId) return `/unggah-data/resep?commentRecipeId=${recipeId}`;
 
-  // Cadangan: cocokkan nama resep dari teks notifikasi
   const q = encodeURIComponent(`${n.title ?? ''} ${n.message ?? ''}`.trim());
   return `/unggah-data/resep?commentQuery=${q}`;
 }
@@ -63,7 +60,6 @@ const BULAN_SINGKAT = [
   'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
 ];
 
-// Format waktu disamakan dengan halaman /notifikasi
 function formatTimeAgo(dateString: string): string {
   if (!dateString) return '';
   const d = new Date(dateString);
@@ -164,6 +160,13 @@ export default function Topbar({
     setOpenNotif(false);
   };
 
+  const handleToggleSidebar = () => {
+    onMenuClick?.();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('simpasi:toggle-sidebar'));
+    }
+  };
+
   const handleNotifItemClick = async (n: ApiNotification) => {
     setOpenNotif(false);
 
@@ -222,16 +225,14 @@ export default function Topbar({
       ) : (
         <>
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            {onMenuClick && (
-              <button
-                type="button"
-                onClick={onMenuClick}
-                aria-label="Buka menu"
-                className="lg:hidden shrink-0 w-[36px] h-[36px] flex items-center justify-center rounded-lg hover:bg-black/5 active:bg-black/10 transition-colors cursor-pointer"
-              >
-                <Menu className="w-[22px] h-[22px] text-black" strokeWidth={2.2} />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleToggleSidebar}
+              aria-label="Buka menu"
+              className="lg:hidden shrink-0 w-[36px] h-[36px] flex items-center justify-center rounded-lg hover:bg-black/5 active:bg-black/10 transition-colors cursor-pointer"
+            >
+              <Menu className="w-[22px] h-[22px] text-black" strokeWidth={2.2} />
+            </button>
             <h1
               className="font-bold text-[16px] sm:text-[18px] lg:text-[16px] leading-[22px] lg:leading-[24px] truncate"
               style={{ color: titleColor }}
