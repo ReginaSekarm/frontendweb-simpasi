@@ -4,6 +4,7 @@ import { useRef, useState, useEffect } from 'react';
 import { Trash2, Calendar } from 'lucide-react';
 import type { BalitaForm } from '@/types/balita';
 import { parseTanggal, formatTanggal, hitungUsiaOtomatis } from '@/lib/dateBalita';
+import { hitungKondisi } from '@/lib/kondisiBalita';
 
 type Props = {
   mode: 'add' | 'edit';
@@ -114,6 +115,12 @@ export default function BalitaFormModal({
 }: Props) {
   const [showBatalConfirm, setShowBatalConfirm] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const prevAntroRef = useRef({
+    usia: data.usia,
+    jenisKelamin: data.jenisKelamin,
+    tb: data.tb,
+    lila: data.lila,
+  });
 
   useEffect(() => {
     if (data.tanggalLahir) {
@@ -123,6 +130,38 @@ export default function BalitaFormModal({
       }
     }
   }, [data.tanggalLahir, data.usia, onChange]);
+
+  useEffect(() => {
+    const prev = prevAntroRef.current;
+    const berubah =
+      prev.usia !== data.usia ||
+      prev.jenisKelamin !== data.jenisKelamin ||
+      prev.tb !== data.tb ||
+      prev.lila !== data.lila;
+
+    if (!berubah) return;
+
+    const tbBerubah = prev.tb !== data.tb;
+    prevAntroRef.current = {
+      usia: data.usia,
+      jenisKelamin: data.jenisKelamin,
+      tb: data.tb,
+      lila: data.lila,
+    };
+
+    const kondisiOtomatis = hitungKondisi({
+      usia: data.usia,
+      jenisKelamin: data.jenisKelamin || 'Laki - laki',
+      tb: data.tb,
+      lila: data.lila,
+    });
+
+    if (kondisiOtomatis) {
+      onChange('kondisi', kondisiOtomatis);
+    } else if (tbBerubah) {
+      onChange('kondisi', 'Belum Diperiksa');
+    }
+  }, [data.usia, data.jenisKelamin, data.tb, data.lila, onChange]);
 
   const inputIdentitas =
     'w-full h-[40px] px-3 rounded-[8px] bg-[#D9D9D9]/45 text-[#1a1a1a] placeholder-[#8F8F8F] text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-[#D45060]/40 transition';
@@ -350,7 +389,7 @@ export default function BalitaFormModal({
                 Kondisi
               </h2>
               <div>
-                <label className={labelStyle}>Kondisi Balita (Opsional)</label>
+                <label className={labelStyle}>Kondisi Balita</label>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
